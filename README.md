@@ -5,9 +5,9 @@ npm run dev
 
 # Login Facebook Flow
 
-หน้า /login-page-fb/pages.tsx
+หน้า /login-page/pages.tsx
 
-    กด Login with facebook => ไปหลังบ้าน => /auth/callback/page.tsx
+login => /api/auth/login => redirect ไป  "/landing"
 
 หน้า /auth/callback/page.tsx
 
