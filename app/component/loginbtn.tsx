@@ -1,0 +1,40 @@
+import { startLogin } from "@/lib/authCenter";
+function loginbtn() {
+  return (
+    <button
+      className="btn bg-[#415dae] w-100 text-white text-lg cursor-pointer justify-center mx-auto  flex items-center"
+      onClick={() =>
+        startLogin({
+          clientId: "hilook",
+          returnTo: "/landing",
+        })
+      }
+    >
+      <svg
+        fill="#415dae"
+        height="20px"
+        width="20px"
+        version="1.1"
+        id="Layer_1"
+        xmlns="http://www.w3.org/2000/svg"
+        xmlnsXlink="http://www.w3.org/1999/xlink"
+        viewBox="-337 273 123.5 256"
+        xmlSpace="preserve"
+        className="bg-white py-[3px]  mr-1 rounded-2xl"
+      >
+        <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
+        <g
+          id="SVGRepo_tracerCarrier"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        ></g>
+        <g id="SVGRepo_iconCarrier">
+          {" "}
+          <path d="M-260.9,327.8c0-10.3,9.2-14,19.5-14c10.3,0,21.3,3.2,21.3,3.2l6.6-39.2c0,0-14-4.8-47.4-4.8c-20.5,0-32.4,7.8-41.1,19.3 c-8.2,10.9-8.5,28.4-8.5,39.7v25.7H-337V396h26.5v133h49.6V396h39.3l2.9-38.3h-42.2V327.8z"></path>{" "}
+        </g>
+      </svg>
+      Login with Facebook
+    </button>
+  );
+}
+export default loginbtn;

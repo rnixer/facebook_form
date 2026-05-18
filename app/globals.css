@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "daisyui";
 
 :root {
   --background: #ffffff;
@@ -23,4 +24,15 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* กันไม่ให้ reset/global CSS ไปทำ SweetAlert2 พัง */
+.swal2-icon {
+  box-sizing: content-box !important;
+}
+
+/* ถ้ายังเบี้ยวอยู่ ลองเพิ่มอันนี้ด้วย */
+.swal2-icon::before,
+.swal2-icon::after {
+  box-sizing: content-box !important;
 }

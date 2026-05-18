@@ -5,22 +5,32 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "export:all": "next build && next export",
+    "build:hilook": "node scripts/build-company.js company1 hilook",
+    "build:brother": "node scripts/build-company.js company2 brother",
+    "build:brother_GTXpho": "node scripts/build-company.js company3 brother_GTXpho",
+    "build:brotherbeatcancerrun": "node scripts/build-company.js company4 brotherbeatcancerrun",
+    "serve:company1": "serve out/company1"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.1.0",
+    "child_process": "^1.0.2",
+    "next": "16.0.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "next": "16.0.1"
+    "sweetalert2": "^11.26.4"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
+    "cross-env": "^10.1.0",
+    "daisyui": "^5.5.18",
     "eslint": "^9",
-    "eslint-config-next": "16.0.1"
+    "eslint-config-next": "16.0.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
   }
 }
