@@ -37,20 +37,20 @@ export default function ConnectPage() {
 
       setLoading(true);
       setMsg("");
+
       try {
-        const r = await fetch(
-          `/api/facebook/pages?user_id=${encodeURIComponent(userId)}`,
-          {
-            cache: "no-store",
-            credentials: "include",
-          },
-        );
+        const r = await fetch("/api/facebook/pages", {
+          cache: "no-store",
+          credentials: "include",
+        });
 
         const j = await r.json().catch(() => null);
+
         if (!r.ok || !j?.ok) {
           setMsg(j?.message || `load pages failed (${r.status})`);
           return;
         }
+
         setPages(j.pages || []);
       } catch (e: any) {
         setMsg(e?.message || "Failed to fetch");
@@ -71,7 +71,7 @@ export default function ConnectPage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          user_id: userId,
+          // user_id: userId,
           page_id: selected,
           client_id: clientId,
         }),

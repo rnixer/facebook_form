@@ -49,10 +49,14 @@
 
 // /banner/app/api/facebook/connect-page/route.ts
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 export const runtime = "nodejs";
 
-const AUTH_CENTER = process.env.AUTH_CENTER_URL || "http://localhost:4000";
+const AUTH_CENTER =
+  process.env.AUTH_CENTER_URL ||
+  process.env.NEXT_PUBLIC_AUTH_CENTER_URL ||
+  "http://localhost:4000";
 
 // (optional) preflight ถ้าคุณเรียกข้าม origin (ส่วนมากไม่ต้อง ถ้าเรียกในโดเมนเดียวกัน)
 export async function OPTIONS() {
@@ -68,7 +72,18 @@ export async function OPTIONS() {
 
 export async function POST(req: Request) {
   // รับ body แบบ raw (json string)
-  const bodyText = await req.text();
+  const cookieStore = await cookies();
+  const userId = cookieStore.get("crm_user_id")?.value || "";
+  const clientIdFromCookie = cookieStore.get("crm_client_id")?.value || "";
+  const body = await req.json().catch(() => ({}));
+  const clientId = String(body.client_id || body.clientId || clientIdFromCookie);
+
+  if (!userId) {
+    return NextResponse.json(
+      { ok: false, message: "not logged in" },
+      { status: 401 },
+    );
+  }
 
   const r = await fetch(`${AUTH_CENTER}/api/facebook/connect-page`, {
     method: "POST",
@@ -76,7 +91,11 @@ export async function POST(req: Request) {
       "content-type": "application/json",
       accept: "application/json",
     },
-    body: bodyText,
+    body: JSON.stringify({
+      ...body,
+      user_id: userId,
+      client_id: clientId,
+    }),
     cache: "no-store",
   });
 

@@ -4,8 +4,8 @@ import "../custom.css";
 import { useState } from "react";
 
 export default function LoginPage() {
-  const AUTH_CENTER =
-    process.env.NEXT_PUBLIC_AUTH_CENTER_URL ?? "http://localhost:4000";
+  // const AUTH_CENTER =
+  //   process.env.NEXT_PUBLIC_AUTH_CENTER_URL ?? "http://localhost:4000";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");

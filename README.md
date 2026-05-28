@@ -2,86 +2,164 @@
 
 ```bash
 npm run dev
-
-# Login Facebook Flow
-
-หน้า /login-page/pages.tsx
-
-login => /api/auth/login => redirect ไป  "/landing"
-
-หน้า /auth/callback/page.tsx
-
-    อ่าน params => เอา code ไปแลก token (fetch เอา)
-    => redirect ไปตาม returnTo
-
-    OBJECT: หน้าหลักสำหรับ redirect จากหลังบ้าน
-
-    1.  อ่่าน queey จาก url ได้ code , state
-    2.  decode state: ด้วย const parsed = JSON.parse(atob(state));
-        JSON.parse(_) แปลง string JSON → กลับเป็น object
-        atob() ถอด Base64 → กลับเป็น string JSON
-    3.  fetch("/api/auth/redeem", { method:"POST", body: { code,        client_id: clientId } })
-        ได้ access_token + user เก็บลง localStorage
-    4.  redirect ไป returnTo (อยู่ใน state) router.replace(returnTo)
-
-    ** สาระวันนี้ ถ้าจะทำจาก Object =>  Base64
-       ทำโดย  const state = btoa(JSON.stringify(statePayload)); กลับกันจากข้อ 3 ข้างบนอานะ
-
- /api/auth/redeem
-
-    ODBECT : เติม client_secret,redirect_uri และ fetch ไป /auth-center/oauth/token หลังบ้านเพื่อแลก token
-
-    client_secret,redirect_uri ถูกเก็บไว้ใน .env หน้าบ้านโดย client_secret ต้องเลือกโดยหาจาก clientId
-
+```
 
 # CRM Flow
 
-หน้า /login-page/pages.tsx
+หน้า `/login-page/page.tsx`
 
-    กด Login => /banner/api/auth/login/route.ts => /auth-center/api/auth/login/route.ts => "/landing/page.tsx"
+    กด Login
+    => /api/auth/login
+    => ยิงต่อไป /facebook_form/api/auth/login
+    => ถ้าสำเร็จ redirect ไป "/landing"
 
-หน้า /api/auth/login/route.ts
+หน้า `/api/auth/login/route.ts`
 
-    1.รับ username กับ password ยิงไป /auth-center/api/auth/login/route.ts
-    2.ถ้าถูก set cookies ชื่อ "crm_user_id", "crm_username" และ crm_client_id
-     หลังจากนั้น return res { ok: true } ที่ set cookie ที่ว่ามาไว้แล้ว
+    1. รับ username กับ password จากหน้า login
+    2. ยิงไป facebook_form: `${AUTH_CENTER_URL}/api/auth/login`
+    3. ถ้าถูกต้อง จะ set cookies ฝั่ง frontend app:
+       - `crm_user_id`
+       - `crm_username`
+       - `crm_client_id`
+    4. return `{ ok: true }` กลับไปให้หน้า login
 
-หน้า /landing/page.tsx
+หน้า `/landing/page.tsx`
 
-    1.นำ userId ที่ได้ไปใช้ในปุ่ม connectFacebookPage()
-    กด connectFacebookPage() => /api/me/route.ts => get username ,clientId และ userId จาก cookie
-    2. นำ cookie ที่ได้มาดึง userId เพื่อส่งไปหลังบ้าน => /oauth/crm/authorize/facebook และ redirect ไป "/connect-page"
+\*\* เป็นตัวกำหนด returnTo และยิงไป CRM หลังบ้าน (`${authCenter}/oauth/crm/authorize/facebook`)
 
-หน้า /connect-page
+    1. โหลด user ปัจจุบันผ่าน `/api/me`
+    2. นำ userId และ clientId จาก cookie ไปใช้ในปุ่ม `connectFacebookPage()`
+    3. กด connectFacebookPage() แล้ว redirect browser ไป:
 
-    Object :
-    1. โหลดรายการ Facebook Pages ของผู้ใช้ (ผ่าน API /api/facebook/pages) แล้วให้ผู้ใช้เลือก
-    2.เมื่อเข้าหน้า connect useEffect ทำงาน ยิงไป "/banner/api/facebook/pages" แล้วยิงต่อไปหลังบ้าน /auth-center/api/facebook/pages
+       `${authCenter}/oauth/crm/authorize/facebook`
+       + `?client_id=${clientId}`
+       + `&user_id=${userId}`
+       + `&return_to=/connect-page`
 
+    4. หลัง Facebook OAuth สำเร็จ facebook_form จะ redirect กลับมาที่ `/connect-page?crm_connected=1`
 
-/api/facebook/pages
-
-    Object : โหลดครั้งแรก GET รับ req มาดึง header authorization แล้วเอาไปยิง ${AUTH_CENTER}/api/facebook/pages ได้ข้อมูล user ต่างๆ และได้ชื่อ pages ที่ user มีด้วย
-
-
-/api/facebook/connect-page
-
-    Object : เมื่อกด connect POST ยิงไป `${AUTH_CENTER}/api/facebook/connect-page` เผื่อผูกเพจ
-
-
-หน้า /leads
-
-    Object
-    1.โหลด leads ล่าสุดจาก DB มาแสดง (/api/crm/leads/list?take=50) ใช้ access_token (JWT ของระบบ) จาก localStorage เพื่อยืนยันตัวตนกับ backend
-
-/api/crm/lead/list
+หน้า `/connect-page`
 
     Object:
-    1.อ่าน query take จาก URL ของ browser เช่น take=50
-    2.ดึง Authorization header ที่ browser ส่งมา (JWT)
-    3.สร้าง target เป็น URL ของ auth-center:
-    4.fetch ไป auth-center พร้อมส่ง authorization เดิมไปด้วย
-    5.เอา response (status + body + content-type) ส่งกลับให้ browser
+    1. โหลดข้อมูล user/client ผ่าน `/api/me`
+    2. โหลดรายการ Facebook Pages ของผู้ใช้ผ่าน API `/api/facebook/pages`
+    3. ให้ผู้ใช้เลือก page
+    4. เมื่อกด Connect จะยิง `POST /api/facebook/connect-page`
+    5. ถ้า connect สำเร็จ redirect ไป `/leads`
 
+    หมายเหตุ:
+    - หน้า connect ไม่ส่ง `user_id` เองแล้ว
+    - route proxy ฝั่ง frontend จะอ่าน `crm_user_id` จาก cookie แล้วส่งต่อ facebook_form
 
-```
+หน้า `/api/me/route.ts`
+
+    Object: อ่านข้อมูล user ปัจจุบันจาก cookie
+
+    1. อ่าน `crm_user_id`, `crm_username`, `crm_client_id`
+    2. ถ้ามี `crm_user_id` จะ return user/client กลับไป
+    3. ถ้าไม่มี `crm_user_id` จะ return 401 `not logged in`
+
+`/api/facebook/pages`
+
+    Object: โหลด Facebook Pages ผ่าน facebook_form
+
+    1. อ่าน `crm_user_id` จาก cookie
+    2. ถ้าไม่มี cookie จะ return 401 `not logged in`
+    3. ยิงต่อไป facebook_form:
+
+       `${AUTH_CENTER}/api/facebook/pages?user_id=${crm_user_id}`
+
+    4. facebook_form จะใช้ user_id ไปหา Facebook user token แล้วเรียก Meta Graph API `/me/accounts`
+    5. response ที่ส่งกลับ frontend คือ list ของ pages
+
+    หมายเหตุ:
+    - route นี้ไม่ได้ใช้ Authorization header/JWT แล้ว
+    - route นี้ไม่ fetch กลับมาหาตัวเองแล้ว
+
+`/api/facebook/connect-page`
+
+    Object: เมื่อกด connect จะส่งต่อไป facebook_form เพื่อผูก page
+
+    1. รับ body จากหน้า connect:
+       - `page_id`
+       - `client_id`
+    2. อ่าน cookie:
+       - `crm_user_id`
+       - `crm_client_id`
+    3. inject ค่าเพิ่มก่อนส่งต่อ:
+       - `user_id` จาก `crm_user_id`
+       - `client_id` จาก body หรือ `crm_client_id`
+    4. ยิงต่อไป:
+
+       `POST ${AUTH_CENTER}/api/facebook/connect-page`
+
+    5. facebook_form จะ subscribe app กับ page และบันทึกลง `page_connections`
+
+หน้า `/leads`
+
+    Object:
+    1. โหลด user/client ผ่าน `/api/me`
+    2. โหลด leads ล่าสุดจาก DB:
+
+       `/api/crm/leads/list?take=50&user_id=${userId}&client_id=${clientId}`
+
+    3. แสดง leads จาก facebook_form
+
+    หมายเหตุ:
+    - flow หลักตอนนี้ไม่ได้ใช้ access_token/JWT จาก localStorage แล้ว
+    - หน้า `/leads` ตอนนี้เน้นอ่าน leads จาก DB
+    - ปุ่ม manual sync/pull ยังถูก comment ไว้ในหน้า
+
+`/api/crm/leads/list`
+
+    Object:
+    1. อ่าน query `take` และ `client_id` จาก URL
+    2. อ่าน `crm_user_id` จาก cookie เป็น source of truth
+    3. ถ้าไม่มี `crm_user_id` จะ return 401
+    4. สร้าง target ไป facebook_form:
+
+       `${AUTH_CENTER}/api/crm/leads/list`
+       + `?take=${take}`
+       + `&user_id=${crm_user_id}`
+       + `&client_id=${clientId}`
+
+    5. ส่ง response จาก facebook_form กลับ browser
+
+`/api/crm/leads/pull`
+
+    Object: route สำหรับ manual pull leads จาก facebook_form
+
+    1. รับ `user_id`, `client_id`, `limit` จาก query
+    2. ส่งต่อไป `${AUTH_CENTER}/api/crm/leads/pull`
+    3. route นี้ยังส่ง Authorization header ต่อไปด้วย แต่ไม่ได้เป็น flow หลักของหน้า `/leads` ตอนนี้
+
+`/api/auth/logout`
+
+    Object: logout ฝั่ง frontend
+
+    1. ปัจจุบันล้าง cookie `crm_user_id`
+    2. ถ้าต้องการ logout ให้สมบูรณ์ ควรล้าง `crm_username` และ `crm_client_id` เพิ่มด้วย
+
+--------------------- ของระบบเก่า ---------------------
+
+# Login Facebook Flow
+
+ส่วนนี้เป็น legacy OAuth SSO flow ยังมีไฟล์อยู่ใน repo แต่ไม่ใช่ flow หลักของ CRM connect-page ตอนนี้
+
+หน้า `/auth/callback/page.tsx`
+
+    Object: หน้ารับ redirect จาก OAuth SSO เดิม
+
+    1. อ่าน query จาก URL ได้ `code`, `state`
+    2. decode state ด้วย `JSON.parse(atob(state))`
+    3. fetch `/api/auth/redeem` เพื่อแลก token
+    4. เก็บ `access_token` และ `user` ลง localStorage
+    5. redirect ไป `returnTo`
+
+`/api/auth/redeem`
+
+    Object: เติม client_secret, redirect_uri แล้ว fetch ไป `/oauth/token` ของ facebook_form
+
+    หมายเหตุ:
+    - route นี้เป็นของ legacy OAuth SSO
+    - CRM flow ปัจจุบันใช้ cookie `crm_user_id` เป็นหลัก ไม่ได้ใช้ localStorage JWT

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 export const runtime = "nodejs";
 
@@ -7,16 +8,21 @@ const AUTH_CENTER =
   process.env.NEXT_PUBLIC_AUTH_CENTER_URL ||
   "http://localhost:4000";
 
-export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const userId = url.searchParams.get("user_id") || "";
+export async function GET() {
+  const cookieStore = await cookies();
+  const userId = cookieStore.get("crm_user_id")?.value || "";
 
-  const r = await fetch(
-    `${AUTH_CENTER}/api/facebook/pages?user_id=${encodeURIComponent(userId)}`,
-    {
-      cache: "no-store",
-    },
-  );
+  if (!userId) {
+    return NextResponse.json(
+      { ok: false, message: "not logged in" },
+      { status: 401 },
+    );
+  }
+
+  const upstreamUrl = new URL("/api/facebook/pages", AUTH_CENTER);
+  upstreamUrl.searchParams.set("user_id", userId);
+
+  const r = await fetch(upstreamUrl.toString(), { cache: "no-store" });
 
   const text = await r.text();
   return new NextResponse(text, {
