@@ -71,7 +71,6 @@ export default function ConnectPage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          // user_id: userId,
           page_id: selected,
           client_id: clientId,
         }),

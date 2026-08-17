@@ -38,6 +38,14 @@ npm run dev
 
     4. หลัง Facebook OAuth สำเร็จ facebook_form จะ redirect กลับมาที่ `/connect-page?crm_connected=1`
 
+หน้า `/api/me/route.ts`
+
+    Object: อ่านข้อมูล user ปัจจุบันจาก cookie
+
+    1. อ่าน `crm_user_id`, `crm_username`, `crm_client_id`
+    2. ถ้ามี `crm_user_id` จะ return user/client กลับไป
+    3. ถ้าไม่มี `crm_user_id` จะ return 401 `not logged in`
+    
 หน้า `/connect-page`
 
     Object:
@@ -51,13 +59,6 @@ npm run dev
     - หน้า connect ไม่ส่ง `user_id` เองแล้ว
     - route proxy ฝั่ง frontend จะอ่าน `crm_user_id` จาก cookie แล้วส่งต่อ facebook_form
 
-หน้า `/api/me/route.ts`
-
-    Object: อ่านข้อมูล user ปัจจุบันจาก cookie
-
-    1. อ่าน `crm_user_id`, `crm_username`, `crm_client_id`
-    2. ถ้ามี `crm_user_id` จะ return user/client กลับไป
-    3. ถ้าไม่มี `crm_user_id` จะ return 401 `not logged in`
 
 `/api/facebook/pages`
 
